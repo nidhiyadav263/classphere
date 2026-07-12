@@ -1,0 +1,254 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Teacher Dashboard — ClasSphere</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800;900&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="assets/style.css" />
+  <script src="auth-guard.js"></script>
+  <style>
+    .attendance-list { list-style: none; padding: 0; margin: 0; display: grid; gap: 8px; }
+    .attendance-list li { display: flex; justify-content: space-between; align-items: center; padding: 10px 4px; border-bottom: 1px solid var(--muted); font-size: 14px; font-weight: 600; color: var(--text-700); }
+    .attendance-list li:last-child { border-bottom: none; }
+    .attendance-list .att-btns { display: flex; gap: 8px; }
+    .attendance-list button { padding: 6px 12px; border: none; border-radius: 7px; cursor: pointer; font-size: 12.5px; font-weight: 700; }
+    .present { background: #dcfce7; color: var(--success); }
+    .present.is-active { background: var(--success); color: #fff; }
+    .absent { background: #fee2e2; color: var(--danger); }
+    .absent.is-active { background: var(--danger); color: #fff; }
+    .assignment-form { display: grid; gap: 12px; }
+    .assignment-form input, .assignment-form select { padding: 10px 12px; border-radius: 8px; border: 1px solid var(--muted); font-size: 13.5px; background: var(--bg); }
+    .assignments-list { list-style: none; padding: 0; margin: 0; display: grid; gap: 4px; }
+    .assignments-list li { padding: 12px 4px; border-bottom: 1px solid var(--muted); font-size: 13.5px; color: var(--text-700); }
+    .assignments-list li:last-child { border-bottom: none; }
+    .assignments-list li a { color: var(--role-teacher); font-weight: 700; margin-left: 6px; }
+    .empty-hint { color: var(--text-500); font-size: 13px; padding: 8px 4px; }
+  </style>
+</head>
+<body>
+  <header class="app-header">
+    <div class="container nav">
+      <a href="teacher-dashboard.html" class="brand"><span class="brand-badge">CS</span><span>ClasSphere</span></a>
+      <nav class="nav-links">
+        <a class="nav-link" href="video.html">Live Class</a>
+        <a class="nav-link" href="notification.html">Notifications</a>
+        <a class="nav-link" href="notes.html">Notes</a>
+        <a class="nav-link" href="timetable.html">Timetable</a>
+        <a class="nav-link" href="login.html" onclick="localStorage.removeItem('classsphere_token'); localStorage.removeItem('classsphere_user');">Logout</a>
+      </nav>
+    </div>
+  </header>
+
+  <main class="db-shell">
+    <div class="db-topline">
+      <div>
+        <h1>Teacher dashboard</h1>
+        <p class="db-sub">Your weekly timetable, attendance, and assignments in one place.</p>
+      </div>
+      <span class="db-role-badge">Teacher</span>
+    </div>
+
+    <div class="db-stats">
+      <div class="db-stat">
+        <div class="db-stat-label">Classes this week</div>
+        <div class="db-stat-value" id="stat-classes">—</div>
+        <div class="db-stat-meta">Across all periods</div>
+      </div>
+      <div class="db-stat">
+        <div class="db-stat-label">Attendance marked</div>
+        <div class="db-stat-value" id="stat-attendance">0</div>
+        <div class="db-stat-meta">Students today</div>
+      </div>
+      <div class="db-stat">
+        <div class="db-stat-label">Assignments posted</div>
+        <div class="db-stat-value" id="stat-assignments">0</div>
+        <div class="db-stat-meta">Total uploaded</div>
+      </div>
+    </div>
+
+    <div class="db-grid">
+      <div>
+        <div class="db-card">
+          <div class="db-card-head"><h3>Your timetable</h3></div>
+          <div class="db-card-body" style="overflow-x:auto;">
+            <table class="timetable-table">
+              <thead>
+                <tr>
+                  <th>Period</th>
+                  <th>Monday</th>
+                  <th>Tuesday</th>
+                  <th>Wednesday</th>
+                  <th>Thursday</th>
+                  <th>Friday</th>
+                  <th>Saturday</th>
+                </tr>
+              </thead>
+              <tbody id="timetable-body"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <div class="db-card" id="attendance-card" style="display:none;">
+          <div class="db-card-head">
+            <h3>Mark attendance</h3>
+          </div>
+          <div class="db-card-body">
+            <ul class="attendance-list" id="attendance-list">
+              <li>Alice <span class="att-btns"><button class="present" onclick="markStudent('Alice', 'present', this)">Present</button><button class="absent" onclick="markStudent('Alice', 'absent', this)">Absent</button></span></li>
+              <li>Bob <span class="att-btns"><button class="present" onclick="markStudent('Bob', 'present', this)">Present</button><button class="absent" onclick="markStudent('Bob', 'absent', this)">Absent</button></span></li>
+              <li>Charlie <span class="att-btns"><button class="present" onclick="markStudent('Charlie', 'present', this)">Present</button><button class="absent" onclick="markStudent('Charlie', 'absent', this)">Absent</button></span></li>
+            </ul>
+          </div>
+          <div class="db-card-foot">
+            <button class="db-btn db-btn-primary" onclick="saveAttendance()">Save attendance</button>
+          </div>
+        </div>
+
+        <div class="db-card" id="assignment-card" style="display:none;">
+          <div class="db-card-head"><h3>Upload assignment</h3></div>
+          <div class="db-card-body">
+            <form class="assignment-form" id="assignment-form" enctype="multipart/form-data">
+              <input type="text" id="assignment-title" placeholder="Assignment title" required />
+              <select id="assignment-subject" required>
+                <option value="">Select subject</option>
+                <option>Math</option>
+                <option>Science</option>
+                <option>English</option>
+                <option>History</option>
+              </select>
+              <input type="file" id="assignment-file" />
+              <button type="submit" class="db-btn db-btn-primary" style="justify-self:start;">Upload</button>
+            </form>
+          </div>
+        </div>
+
+        <div class="db-card">
+          <div class="db-card-head"><h3>Uploaded assignments</h3></div>
+          <div class="db-card-body">
+            <ul class="assignments-list" id="assignments-list">
+              <li class="empty-hint">No assignments uploaded yet.</li>
+            </ul>
+          </div>
+        </div>
+      </div>
+
+      <aside>
+        <div class="db-card">
+          <div class="db-card-head"><h3>Quick actions</h3></div>
+          <div class="db-card-body">
+            <ul class="db-side-list">
+              <li><button onclick="markAttendance()">✅ Mark attendance</button></li>
+              <li><button onclick="uploadAssignment()">📤 Upload assignment</button></li>
+              <li><a class="db-side-action" href="chatbox.html">💬 Open chat</a></li>
+              <li><a class="db-side-action" href="video.html">🎥 Go to live class</a></li>
+            </ul>
+          </div>
+        </div>
+      </aside>
+    </div>
+  </main>
+
+  <script src="https://cdn.socket.io/4.7.5/socket.io.min.js"></script>
+  <script src="assets/app.js"></script>
+  <script src="dashboard-chrome.js" data-role="Teacher"></script>
+  <script>
+    let attendanceData = {};
+
+    function loadTimetable() {
+      fetch('/api/timetables')
+        .then(res => res.json())
+        .then(data => {
+          const tbody = document.getElementById('timetable-body');
+          tbody.innerHTML = '';
+          const periods = ["1", "2", "3", "4"];
+          let classCount = 0;
+          periods.forEach(period => {
+            const tr = document.createElement('tr');
+            tr.innerHTML = `<th>Period ${period}</th>`;
+            ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'].forEach(day => {
+              const subject = data[day] && data[day][period] ? data[day][period] : '';
+              if (subject) classCount++;
+              tr.innerHTML += `<td>${subject}</td>`;
+            });
+            tbody.appendChild(tr);
+          });
+          document.getElementById('stat-classes').textContent = classCount;
+        });
+    }
+
+    function markAttendance() {
+      document.getElementById('attendance-card').style.display = 'block';
+      document.getElementById('attendance-card').scrollIntoView({ behavior: 'smooth', block: 'center' });
+    }
+
+    function markStudent(student, status, btnEl) {
+      attendanceData[student] = status;
+      const row = btnEl.closest('li');
+      row.querySelectorAll('button').forEach(b => b.classList.remove('is-active'));
+      btnEl.classList.add('is-active');
+      document.getElementById('stat-attendance').textContent = Object.keys(attendanceData).length;
+    }
+
+    function saveAttendance() {
+      fetch('/api/attendance', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(attendanceData)
+      }).then(() => alert('Attendance saved!'));
+    }
+
+    function uploadAssignment() {
+      document.getElementById('assignment-card').style.display = 'block';
+      document.getElementById('assignment-card').scrollIntoView({ behavior: 'smooth', block: 'center' });
+    }
+
+    document.getElementById('assignment-form').onsubmit = function(e) {
+      e.preventDefault();
+      const formData = new FormData();
+      formData.append('title', document.getElementById('assignment-title').value);
+      formData.append('subject', document.getElementById('assignment-subject').value);
+      formData.append('teacher', 'John Doe'); // Assume logged in teacher
+      const file = document.getElementById('assignment-file').files[0];
+      if (file) formData.append('file', file);
+
+      fetch('/api/assignments', {
+        method: 'POST',
+        body: formData
+      }).then(res => res.json()).then(() => {
+        alert('Assignment uploaded!');
+        loadAssignments();
+        this.reset();
+      });
+    };
+
+    function loadAssignments() {
+      fetch('/api/assignments')
+        .then(res => res.json())
+        .then(data => {
+          const list = document.getElementById('assignments-list');
+          const items = Object.values(data);
+          document.getElementById('stat-assignments').textContent = items.length;
+          if (!items.length) {
+            list.innerHTML = '<li class="empty-hint">No assignments uploaded yet.</li>';
+            return;
+          }
+          list.innerHTML = '';
+          items.forEach(assignment => {
+            const li = document.createElement('li');
+            li.innerHTML = `<strong>${assignment.title}</strong> — ${assignment.subject}`;
+            if (assignment.file) {
+              li.innerHTML += ` <a href="/uploads/${assignment.file}" download>Download</a>`;
+            }
+            list.appendChild(li);
+          });
+        });
+    }
+
+    loadTimetable();
+    loadAssignments();
+  </script>
+</body>
+</html>

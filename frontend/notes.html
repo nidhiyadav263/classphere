@@ -1,0 +1,135 @@
+  <!-- Chatbox -->
+  <div class="chatbox" id="chatbox">
+    <div class="chatbox-header">Chat <button id="chatbox-close" title="Close">&times;</button></div>
+    <div class="chatbox-messages" id="chatbox-messages"></div>
+    <form class="chatbox-form" id="chatbox-form" autocomplete="off">
+      <input type="text" id="chatbox-input" placeholder="Type a message..." required />
+      <button type="submit">Send</button>
+    </form>
+    <button class="chatbox-toggle" id="chatbox-toggle" title="Open chat">💬</button>
+  </div>
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Notes — ClasSphere</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800;900&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="assets/style.css" />
+  <style>
+    .notes-list { list-style: none; padding: 0; }
+    .notes-list li { background: var(--blue-50); margin-bottom: 10px; padding: 12px 16px; border-radius: 10px; box-shadow: var(--shadow-1); display: flex; justify-content: space-between; align-items: center; }
+    .notes-list .delete-btn { background: none; border: none; color: var(--danger); font-size: 1.1em; cursor: pointer; }
+    .notes-form { display: flex; gap: 10px; margin-bottom: 18px; }
+    .notes-form input, .notes-form textarea { flex: 1; padding: 8px; border-radius: 8px; border: 1px solid var(--muted); font-size: 1em; }
+    .notes-form button { padding: 8px 18px; border-radius: 8px; border: none; background: var(--blue-600); color: #fff; font-weight: 600; cursor: pointer; }
+    .notes-form button:hover { background: var(--blue-700); }
+  </style>
+</head>
+<body>
+  <header class="app-header">
+    <div class="container nav">
+      <a href="index.html" class="brand"><span class="brand-badge">CS</span><span>ClasSphere</span></a>
+      <nav class="nav-links">
+        <a class="nav-link" href="video.html">Live Class</a>
+        <a class="nav-link" href="notification.html">Notifications</a>
+        <a class="nav-link" href="notes.html">Notes</a>
+  <a class="nav-link" href="timetable.html">Timetable</a>
+        <a class="nav-link" href="login.html">Login</a>
+        <a class="nav-link" href="register.html">Register</a>
+      </nav>
+    </div>
+  </header>
+
+  <main class="container" style="margin-top: 40px;">
+    <h2>Notes</h2>
+    <form class="notes-form" id="notes-form" autocomplete="off" enctype="multipart/form-data">
+      <input type="text" id="note-title" placeholder="Title" required />
+      <textarea id="note-content" placeholder="Write your note..." rows="2" required></textarea>
+      <input type="file" id="note-file" accept="image/*,video/*,.pdf,.doc,.docx,.ppt,.pptx,.txt,.zip,.rar,.mp4,.avi,.mov,.mkv" style="max-width:180px;" />
+      <button type="submit">Add Note</button>
+    </form>
+    <ul class="notes-list" id="notes-list"></ul>
+  </main>
+
+  <!-- Chatbox -->
+  <div class="chatbox" id="chatbox">
+    <div class="chatbox-header">Chat <button id="chatbox-close" title="Close">&times;</button></div>
+    <div class="chatbox-messages" id="chatbox-messages"></div>
+    <form class="chatbox-form" id="chatbox-form" autocomplete="off">
+      <input type="text" id="chatbox-input" placeholder="Type a message..." required />
+      <button type="submit">Send</button>
+    </form>
+    <button class="chatbox-toggle" id="chatbox-toggle" title="Open chat">💬</button>
+  </div>
+
+  <script src="https://cdn.socket.io/4.7.5/socket.io.min.js"></script>
+  <script src="assets/app.js"></script>
+  <script>
+    // Notes logic (localStorage)
+    function getNotes() {
+      return JSON.parse(localStorage.getItem('clasSphere_notes') || '[]');
+    }
+    function saveNotes(notes) {
+      localStorage.setItem('clasSphere_notes', JSON.stringify(notes));
+    }
+    function renderNotes() {
+      const notes = getNotes();
+      const list = document.getElementById('notes-list');
+      list.innerHTML = '';
+      notes.forEach((note, i) => {
+        const li = document.createElement('li');
+        let fileHtml = '';
+        if (note.file && note.fileData) {
+          if (note.fileType.startsWith('image/')) {
+            fileHtml = `<div style='margin-top:8px'><img src='${note.fileData}' alt='Image' style='max-width:180px;max-height:120px;border-radius:8px;box-shadow:var(--shadow-1);'></div>`;
+          } else if (note.fileType.startsWith('video/')) {
+            fileHtml = `<div style='margin-top:8px'><video src='${note.fileData}' controls style='max-width:180px;max-height:120px;border-radius:8px;box-shadow:var(--shadow-1);'></video></div>`;
+          } else {
+            fileHtml = `<div style='margin-top:8px'><a href='${note.fileData}' download='${note.file}' style='color:var(--blue-700);text-decoration:underline;'>${note.file}</a></div>`;
+          }
+        }
+        li.innerHTML = `<div><strong>${note.title}</strong><br>${note.content}${fileHtml}</div><button class="delete-btn" title="Delete">&times;</button>`;
+        li.querySelector('.delete-btn').onclick = () => {
+          notes.splice(i, 1);
+          saveNotes(notes);
+          renderNotes();
+        };
+        list.appendChild(li);
+      });
+    }
+    document.getElementById('notes-form').onsubmit = function(e) {
+      e.preventDefault();
+      const title = document.getElementById('note-title').value.trim();
+      const content = document.getElementById('note-content').value.trim();
+      const fileInput = document.getElementById('note-file');
+      if (!title || !content) return;
+      const notes = getNotes();
+      const file = fileInput.files[0];
+      if (file) {
+        const reader = new FileReader();
+        reader.onload = function(ev) {
+          notes.unshift({
+            title,
+            content,
+            file: file.name,
+            fileType: file.type,
+            fileData: ev.target.result
+          });
+          saveNotes(notes);
+          renderNotes();
+        };
+        reader.readAsDataURL(file);
+      } else {
+        notes.unshift({ title, content });
+        saveNotes(notes);
+        renderNotes();
+      }
+      this.reset();
+    };
+    renderNotes();
+  </script>
+</body>
+</html>

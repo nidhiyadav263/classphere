@@ -1,0 +1,314 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Live Class — ClassSphere</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800;900&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="assets/style.css" />
+  <style>
+    .video-container {
+      max-width: 900px;
+      margin: 40px auto;
+      padding: 20px;
+    }
+    .video-player {
+      background: #000;
+      border-radius: 14px;
+      overflow: hidden;
+      box-shadow: var(--shadow-1);
+      margin-bottom: 24px;
+      aspect-ratio: 16/9;
+      display: none;
+    }
+    .video-player.active { display: block; }
+    .video-player iframe {
+      width: 100%;
+      height: 100%;
+      border: none;
+    }
+    .video-placeholder {
+      width: 100%;
+      aspect-ratio: 16/9;
+      border-radius: 14px;
+      background: linear-gradient(135deg, var(--blue-600), var(--blue-800));
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: white;
+      font-size: 18px;
+      font-weight: 600;
+      margin-bottom: 24px;
+      text-align: center;
+      padding: 20px;
+    }
+    .card {
+      background: var(--card);
+      border: 1px solid var(--muted);
+      border-radius: 14px;
+      padding: 24px;
+      box-shadow: var(--shadow-1);
+      margin-bottom: 24px;
+    }
+    .card h3 {
+      margin: 0 0 16px;
+      color: var(--text-900);
+    }
+    .create-form {
+      display: grid;
+      gap: 12px;
+    }
+    .create-form input {
+      padding: 12px 14px;
+      border: 1px solid var(--muted);
+      border-radius: 8px;
+      font-size: 14px;
+      font-family: inherit;
+    }
+    .btn-action {
+      padding: 12px 16px;
+      border: none;
+      border-radius: 10px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.2s;
+      font-size: 14px;
+    }
+    .btn-join {
+      background: var(--blue-600);
+      color: white;
+    }
+    .btn-join:hover {
+      background: var(--blue-700);
+      box-shadow: var(--shadow-1);
+    }
+    .btn-record, .btn-end {
+      background: var(--danger);
+      color: white;
+    }
+    .btn-record:hover, .btn-end:hover {
+      opacity: 0.9;
+    }
+    .class-list {
+      display: grid;
+      gap: 12px;
+    }
+    .class-item {
+      background: var(--blue-50);
+      border-left: 4px solid var(--blue-600);
+      padding: 16px;
+      border-radius: 6px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+    .class-item-title {
+      font-weight: 700;
+      color: var(--text-900);
+    }
+    .class-item-meta {
+      font-size: 13px;
+      color: var(--text-500);
+    }
+    .empty-state {
+      color: var(--text-500);
+      font-size: 14px;
+      text-align: center;
+      padding: 20px;
+    }
+    @media (max-width: 720px) {
+      .video-container { padding: 12px; }
+      .class-item { flex-direction: column; align-items: stretch; }
+    }
+  </style>
+</head>
+<body>
+  <header class="app-header">
+    <div class="container nav">
+      <a href="index.html" class="brand"><span class="brand-badge">CS</span><span>ClassSphere</span></a>
+      <nav class="nav-links">
+        <a class="nav-link" href="video.html">Live Class</a>
+        <a class="nav-link" href="notification.html">Notifications</a>
+        <a class="nav-link" href="notes.html">Notes</a>
+        <a class="nav-link" href="timetable.html">Timetable</a>
+        <a class="nav-link" href="login.html">Logout</a>
+      </nav>
+    </div>
+  </header>
+
+  <main class="video-container">
+
+    <!-- Where the actual live video call renders -->
+    <div class="video-player" id="videoPlayer"></div>
+    <div class="video-placeholder" id="videoPlaceholder">
+      📹 No class joined yet — start or join a class below
+    </div>
+
+    <!-- Teacher-only: create a new class -->
+    <div class="card" id="createCard" style="display:none;">
+      <h3>🎥 Start a New Live Class</h3>
+      <div class="create-form">
+        <input type="text" id="classTitle" placeholder="Class title (e.g. Advanced Data Structures)" />
+        <input type="text" id="classSubject" placeholder="Subject (optional)" />
+        <button class="btn-action btn-join" onclick="createClass()">🚀 Start Class</button>
+      </div>
+    </div>
+
+    <!-- Active class controls (shown once you're in a class) -->
+    <div class="card" id="activeCard" style="display:none;">
+      <h3 id="activeTitle"></h3>
+      <p class="class-item-meta" id="activeMeta"></p>
+      <button class="btn-action btn-end" id="endBtn" onclick="endClass()" style="display:none;">⏹️ End Class</button>
+    </div>
+
+    <div class="card">
+      <h3>📅 Live Classes Happening Now</h3>
+      <div class="class-list" id="classList">
+        <div class="empty-state">Loading...</div>
+      </div>
+    </div>
+  </main>
+
+  <!-- Chatbox -->
+  <div class="chatbox" id="chatbox">
+    <div class="chatbox-header">Chat <button id="chatbox-close" title="Close">&times;</button></div>
+    <div class="chatbox-messages" id="chatbox-messages"></div>
+    <form class="chatbox-form" id="chatbox-form" autocomplete="off">
+      <input type="text" id="chatbox-input" placeholder="Type a message..." required />
+      <button type="submit">Send</button>
+    </form>
+    <button class="chatbox-toggle" id="chatbox-toggle" title="Open chat">💬</button>
+  </div>
+
+  <script src="https://cdn.socket.io/4.7.5/socket.io.min.js"></script>
+  <script src="assets/app.js"></script>
+
+  <!-- Jitsi Meet's embeddable video call library (free, no account/API key needed) -->
+  <script src="https://meet.jit.si/external_api.js"></script>
+  <script>
+    const token = localStorage.getItem('classsphere_token');
+    const userRaw = localStorage.getItem('classsphere_user');
+    const user = userRaw ? JSON.parse(userRaw) : null;
+
+    let jitsiApi = null;
+    let currentClassId = null;
+
+    // Show "Start a New Live Class" only to teachers/admins
+    if (user && (user.role === 'Teacher' || user.role === 'Administrator')) {
+      document.getElementById('createCard').style.display = 'block';
+    }
+
+    async function loadClasses() {
+      try {
+        const res = await fetch('/api/liveclass');
+        const classes = await res.json();
+        const list = document.getElementById('classList');
+
+        if (!classes.length) {
+          list.innerHTML = '<div class="empty-state">No live classes right now. Check back later!</div>';
+          return;
+        }
+
+        list.innerHTML = classes.map(c => `
+          <div class="class-item">
+            <div>
+              <div class="class-item-title">${escapeHtml(c.title)}</div>
+              <div class="class-item-meta">${escapeHtml(c.subject || 'General')} · by ${escapeHtml(c.teacher)}</div>
+            </div>
+            <button class="btn-action btn-join" onclick="joinClass('${c._id}', '${c.roomName}', '${escapeHtml(c.title).replace(/'/g, "\\'")}', '${escapeHtml(c.teacher)}')">▶️ Join</button>
+          </div>
+        `).join('');
+      } catch (err) {
+        document.getElementById('classList').innerHTML = '<div class="empty-state">Could not load classes.</div>';
+      }
+    }
+
+    function escapeHtml(str) {
+      if (!str) return '';
+      return str.replace(/[&<>"']/g, m => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]));
+    }
+
+    function openJitsiRoom(roomName, displayTitle) {
+      document.getElementById('videoPlaceholder').style.display = 'none';
+      const playerEl = document.getElementById('videoPlayer');
+      playerEl.classList.add('active');
+      playerEl.innerHTML = '';
+
+      jitsiApi = new JitsiMeetExternalAPI('meet.jit.si', {
+        roomName: roomName,
+        parentNode: playerEl,
+        width: '100%',
+        height: '100%',
+        userInfo: { displayName: (user && user.name) || 'Guest' },
+        configOverwrite: { prejoinPageEnabled: false },
+        interfaceConfigOverwrite: { SHOW_JITSI_WATERMARK: false }
+      });
+    }
+
+    async function createClass() {
+      const title = document.getElementById('classTitle').value.trim();
+      const subject = document.getElementById('classSubject').value.trim();
+      if (!title) { alert('Please enter a class title'); return; }
+      if (!token) { alert('Please log in again.'); window.location.href = 'login.html'; return; }
+
+      try {
+        const res = await fetch('/api/liveclass', {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            'Authorization': 'Bearer ' + token
+          },
+          body: JSON.stringify({ title, subject })
+        });
+        const data = await res.json();
+        if (!data.success) { alert(data.error || 'Could not start class'); return; }
+
+        currentClassId = data.liveClass._id;
+        document.getElementById('activeCard').style.display = 'block';
+        document.getElementById('activeTitle').textContent = '🔴 Live: ' + title;
+        document.getElementById('activeMeta').textContent = subject || 'General';
+        document.getElementById('endBtn').style.display = 'inline-block';
+
+        openJitsiRoom(data.liveClass.roomName, title);
+        loadClasses();
+      } catch (err) {
+        alert('Something went wrong starting the class.');
+      }
+    }
+
+    function joinClass(id, roomName, title, teacher) {
+      currentClassId = null; // students don't get the "End Class" button
+      document.getElementById('activeCard').style.display = 'block';
+      document.getElementById('activeTitle').textContent = '🔴 Live: ' + title;
+      document.getElementById('activeMeta').textContent = 'Taught by ' + teacher;
+      document.getElementById('endBtn').style.display = 'none';
+      openJitsiRoom(roomName, title);
+    }
+
+    async function endClass() {
+      if (!currentClassId || !token) return;
+      try {
+        await fetch('/api/liveclass/' + currentClassId + '/end', {
+          method: 'PUT',
+          headers: { 'Authorization': 'Bearer ' + token }
+        });
+      } catch (err) {}
+
+      if (jitsiApi) { jitsiApi.dispose(); jitsiApi = null; }
+      document.getElementById('videoPlayer').classList.remove('active');
+      document.getElementById('videoPlayer').innerHTML = '';
+      document.getElementById('videoPlaceholder').style.display = 'flex';
+      document.getElementById('activeCard').style.display = 'none';
+      currentClassId = null;
+      loadClasses();
+    }
+
+    loadClasses();
+    setInterval(loadClasses, 15000); // refresh the list every 15s
+  </script>
+</body>
+</html>

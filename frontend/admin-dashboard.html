@@ -1,0 +1,441 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Admin Dashboard — ClasSphere</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800;900&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="assets/style.css" />
+  <script src="auth-guard.js"></script>
+  <style>
+    .timetable-table input { width: 88%; border: 1px solid var(--muted); border-radius: 6px; padding: 6px 7px; font-size: 12.5px; background: var(--bg); }
+    .teacher-assignments { list-style: none; padding: 0; margin: 0 0 14px; }
+    .teacher-assignments li { display: flex; justify-content: space-between; align-items: center; padding: 8px 4px; border-bottom: 1px solid var(--muted); font-size: 13px; color: var(--text-700); }
+    .teacher-assignments li:last-child { border-bottom: none; }
+    .teacher-assignments select { padding: 6px 8px; border-radius: 7px; border: 1px solid var(--muted); font-size: 12.5px; background: var(--card); }
+    .dept-block { margin-bottom: 22px; }
+    .dept-block:last-child { margin-bottom: 0; }
+    .dept-block > h3 { font-size: 14px; font-weight: 800; color: var(--text-900); margin: 0 0 10px; padding-bottom: 8px; border-bottom: 2px solid var(--role-admin); }
+    .dept-block h4 { font-size: 12.5px; font-weight: 700; color: var(--role-admin); text-transform: uppercase; letter-spacing: 0.03em; margin: 14px 0 6px; }
+    .dept-block h5 { font-size: 12px; font-weight: 600; color: var(--text-500); margin: 10px 0 6px; }
+    .upload-row { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+    .upload-row input[type="text"], .upload-row textarea, .upload-row input[type="file"] {
+      padding: 9px 12px; border-radius: 8px; border: 1px solid var(--muted); font-size: 13.5px; background: var(--bg);
+    }
+    .upload-row textarea { width: 100%; resize: vertical; }
+    .attendance-table { width: 100%; border-collapse: collapse; }
+    .attendance-table th, .attendance-table td { border: 1px solid var(--muted); padding: 9px; text-align: center; font-size: 13px; }
+    .attendance-table th { background: var(--bg); font-weight: 700; color: var(--text-700); }
+    .attendance-table input[type="checkbox"], .attendance-table input[type="radio"] { transform: scale(1.15); }
+    .notices-list { list-style: none; padding: 0; margin: 14px 0 0; display: grid; gap: 4px; }
+    .notices-list li { padding: 12px 4px; border-bottom: 1px solid var(--muted); font-size: 13.5px; color: var(--text-700); }
+    .notices-list li:last-child { border-bottom: none; }
+    .notices-list li strong { color: var(--text-900); }
+    .empty-hint { color: var(--text-500); font-size: 13px; padding: 8px 4px; }
+  </style>
+</head>
+<body>
+  <header class="app-header">
+    <div class="container nav">
+      <a href="admin-dashboard.html" class="brand"><span class="brand-badge">CS</span><span>ClasSphere</span></a>
+      <nav class="nav-links">
+        <a class="nav-link" href="video.html">Live Class</a>
+        <a class="nav-link" href="notification.html">Notifications</a>
+        <a class="nav-link" href="notes.html">Notes</a>
+        <a class="nav-link" href="timetable.html">Timetable</a>
+        <a class="nav-link" href="login.html" onclick="localStorage.removeItem('classsphere_token'); localStorage.removeItem('classsphere_user');">Logout</a>
+      </nav>
+    </div>
+  </header>
+
+  <main class="db-shell">
+    <div class="db-topline">
+      <div>
+        <h1>Admin dashboard</h1>
+        <p class="db-sub">Manage timetables, teacher assignments, attendance, and notices.</p>
+      </div>
+      <span class="db-role-badge">Administrator</span>
+    </div>
+
+    <div class="db-stats">
+      <div class="db-stat">
+        <div class="db-stat-label">Teachers assigned</div>
+        <div class="db-stat-value" id="stat-teachers">—</div>
+        <div class="db-stat-meta">Across all sections</div>
+      </div>
+      <div class="db-stat">
+        <div class="db-stat-label">Notices posted</div>
+        <div class="db-stat-value" id="stat-notices">0</div>
+        <div class="db-stat-meta">Total to date</div>
+      </div>
+      <div class="db-stat">
+        <div class="db-stat-label">Classes scheduled</div>
+        <div class="db-stat-value" id="stat-classes">—</div>
+        <div class="db-stat-meta">This week</div>
+      </div>
+    </div>
+
+    <div class="db-grid">
+      <div>
+        <div class="db-card">
+          <div class="db-card-head"><h3>Timetable management</h3></div>
+          <div class="db-card-body" style="overflow-x:auto;">
+            <table class="timetable-table">
+              <thead>
+                <tr>
+                  <th>Period</th>
+                  <th>Monday</th>
+                  <th>Tuesday</th>
+                  <th>Wednesday</th>
+                  <th>Thursday</th>
+                  <th>Friday</th>
+                  <th>Saturday</th>
+                </tr>
+              </thead>
+              <tbody id="timetable-body"></tbody>
+            </table>
+          </div>
+          <div class="db-card-foot">
+            <button class="db-btn db-btn-primary" onclick="saveTimetable()">Save timetable</button>
+          </div>
+        </div>
+
+        <div class="db-card">
+          <div class="db-card-head"><h3>Timetable upload</h3></div>
+          <div class="db-card-body">
+            <div class="upload-row">
+              <input type="file" id="timetable-file" accept=".csv,.xlsx,.xls">
+              <button class="db-btn db-btn-outline" onclick="uploadTimetable()">Upload timetable</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="db-card">
+          <div class="db-card-head"><h3>Teacher assignments</h3></div>
+          <div class="db-card-body">
+            <div id="teacher-assignments"></div>
+          </div>
+          <div class="db-card-foot">
+            <button class="db-btn db-btn-primary" onclick="saveAssignments()">Save assignments</button>
+          </div>
+        </div>
+
+        <div class="db-card">
+          <div class="db-card-head"><h3>Teacher attendance</h3></div>
+          <div class="db-card-body" style="overflow-x:auto;">
+            <table class="attendance-table">
+              <thead>
+                <tr>
+                  <th>Teacher</th>
+                  <th>Subject</th>
+                  <th>Present</th>
+                  <th>Absent</th>
+                </tr>
+              </thead>
+              <tbody id="attendance-body"></tbody>
+            </table>
+          </div>
+          <div class="db-card-foot">
+            <button class="db-btn db-btn-primary" onclick="saveTeacherAttendance()">Save attendance</button>
+          </div>
+        </div>
+
+        <div class="db-card">
+          <div class="db-card-head"><h3>Notices for teachers</h3></div>
+          <div class="db-card-body">
+            <div class="upload-row" style="flex-direction:column; align-items:stretch;">
+              <input type="text" id="notice-title" placeholder="Notice title" required>
+              <textarea id="notice-content" placeholder="Notice content" rows="3" required></textarea>
+              <input type="file" id="notice-file" accept=".pdf,.doc,.docx">
+              <button class="db-btn db-btn-primary" style="justify-self:start; width:fit-content;" onclick="uploadNotice()">Upload notice</button>
+            </div>
+            <ul class="notices-list" id="notices-list">
+              <li class="empty-hint">No notices posted yet.</li>
+            </ul>
+          </div>
+        </div>
+      </div>
+
+      <aside>
+        <div class="db-card">
+          <div class="db-card-head"><h3>Quick actions</h3></div>
+          <div class="db-card-body">
+            <ul class="db-side-list">
+              <li><button onclick="document.getElementById('timetable-body').scrollIntoView({behavior:'smooth'})">📅 Edit timetable</button></li>
+              <li><button onclick="document.getElementById('teacher-assignments').scrollIntoView({behavior:'smooth'})">🧑‍🏫 Assign teachers</button></li>
+              <li><a class="db-side-action" href="chatbox.html">💬 Open chat</a></li>
+              <li><a class="db-side-action" href="video.html">🎥 Go to live class</a></li>
+            </ul>
+          </div>
+        </div>
+      </aside>
+    </div>
+  </main>
+
+  <script src="https://cdn.socket.io/4.7.5/socket.io.min.js"></script>
+  <script src="assets/app.js"></script>
+  <script src="dashboard-chrome.js" data-role="Administrator"></script>
+  <script>
+    let timetableData = {};
+    let assignmentsData = {};
+
+    function loadTimetable() {
+      fetch('/api/timetables')
+        .then(res => res.json())
+        .then(data => {
+          timetableData = data;
+          renderTimetable(true); // Editable
+        });
+    }
+
+    function renderTimetable(editable = false) {
+      const tbody = document.getElementById('timetable-body');
+      tbody.innerHTML = '';
+      const periods = ["1", "2", "3", "4"];
+      let classCount = 0;
+      periods.forEach(period => {
+        const tr = document.createElement('tr');
+        tr.innerHTML = `<th>Period ${period}</th>`;
+        ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'].forEach(day => {
+          const val = timetableData[day] && timetableData[day][period] ? timetableData[day][period] : '';
+          if (val) classCount++;
+          if (editable) {
+            tr.innerHTML += `<td><input type='text' value='${val}' onchange="updateTimetable('${day}', '${period}', this.value)"></td>`;
+          } else {
+            tr.innerHTML += `<td>${val}</td>`;
+          }
+        });
+        tbody.appendChild(tr);
+      });
+      document.getElementById('stat-classes').textContent = classCount;
+    }
+
+    function updateTimetable(day, period, value) {
+      if (!timetableData[day]) timetableData[day] = {};
+      timetableData[day][period] = value;
+    }
+
+    function saveTimetable() {
+      fetch('/api/timetables', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(timetableData)
+      }).then(() => alert('Timetable saved!'));
+    }
+
+    function loadAssignments() {
+      fetch('/api/teacher-assignments')
+        .then(res => res.json())
+        .then(data => {
+          assignmentsData = data;
+          renderAssignments();
+          document.getElementById('stat-teachers').textContent =
+            Object.values(assignmentsData).filter((v, i, a) => v && a.indexOf(v) === i).length;
+        });
+    }
+
+    function renderAssignments() {
+      const container = document.getElementById('teacher-assignments');
+      container.innerHTML = '';
+
+      // Group by department and section
+      const departments = {
+        'BTech': {
+          'A': {
+            'DBMS': ['BTech-A-DBMS-1', 'BTech-A-DBMS-2'],
+            'Miniproject': ['BTech-A-Miniproject-1', 'BTech-A-Miniproject-2'],
+            'OSSD C++': ['BTech-A-OSSD C++-1', 'BTech-A-OSSD C++-2'],
+            'DAA': ['BTech-A-DAA-1', 'BTech-A-DAA-2', 'BTech-A-DAA-3']
+          },
+          'B': {
+            'DBMS': ['BTech-B-DBMS-1', 'BTech-B-DBMS-2', 'BTech-B-DBMS-3'],
+            'Miniproject': ['BTech-B-Miniproject-1', 'BTech-B-Miniproject-2', 'BTech-B-Miniproject-3'],
+            'OSSD C++': ['BTech-B-OSSD C++-1', 'BTech-B-OSSD C++-2'],
+            'DAA': ['BTech-B-DAA-1', 'BTech-B-DAA-2', 'BTech-B-DAA-3']
+          },
+          'C': {
+            'DBMS': ['BTech-C-DBMS-1', 'BTech-C-DBMS-2'],
+            'Miniproject': ['BTech-C-Miniproject-1', 'BTech-C-Miniproject-2'],
+            'OSSD C++': ['BTech-C-OSSD C++-1', 'BTech-C-OSSD C++-2'],
+            'DAA': ['BTech-C-DAA-1', 'BTech-C-DAA-2']
+          }
+        }
+      };
+
+      Object.keys(departments).forEach(dept => {
+        const deptDiv = document.createElement('div');
+        deptDiv.className = 'dept-block';
+        deptDiv.innerHTML = `<h3>${dept} Department</h3>`;
+        container.appendChild(deptDiv);
+
+        Object.keys(departments[dept]).forEach(section => {
+          const sectionDiv = document.createElement('div');
+          sectionDiv.innerHTML = `<h4>Section ${section}</h4>`;
+          deptDiv.appendChild(sectionDiv);
+
+          Object.keys(departments[dept][section]).forEach(subject => {
+            const subjectDiv = document.createElement('div');
+            subjectDiv.innerHTML = `<h5>${subject} (${departments[dept][section][subject].length} teachers)</h5>`;
+            const ul = document.createElement('ul');
+            ul.className = 'teacher-assignments';
+
+            departments[dept][section][subject].forEach(sub => {
+              const li = document.createElement('li');
+              li.innerHTML = `${sub} <select onchange="updateAssignment('${sub}', this.value)">
+                <option value="">Select Teacher</option>
+                ${Object.values(assignmentsData).filter((v, i, a) => a.indexOf(v) === i).map(teacher => `<option value="${teacher}" ${assignmentsData[sub] === teacher ? 'selected' : ''}>${teacher}</option>`).join('')}
+              </select>`;
+              ul.appendChild(li);
+            });
+
+            subjectDiv.appendChild(ul);
+            sectionDiv.appendChild(subjectDiv);
+          });
+        });
+      });
+    }
+
+    function updateAssignment(subject, teacher) {
+      assignmentsData[subject] = teacher;
+    }
+
+    function saveAssignments() {
+      fetch('/api/teacher-assignments', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(assignmentsData)
+      }).then(() => alert('Assignments saved!'));
+    }
+
+    function uploadTimetable() {
+      const fileInput = document.getElementById('timetable-file');
+      const file = fileInput.files[0];
+      if (!file) {
+        alert('Please select a file first.');
+        return;
+      }
+
+      const formData = new FormData();
+      formData.append('timetable', file);
+
+      fetch('/api/upload-timetable', {
+        method: 'POST',
+        body: formData
+      }).then(res => res.json())
+        .then(data => {
+          alert('Timetable uploaded successfully!');
+          loadTimetable();
+        })
+        .catch(err => alert('Upload failed: ' + err.message));
+    }
+
+    function loadTeacherAttendance() {
+      fetch('/api/teacher-attendance')
+        .then(res => res.json())
+        .then(data => {
+          renderTeacherAttendance(data);
+        });
+    }
+
+    function renderTeacherAttendance(attendanceData) {
+      const tbody = document.getElementById('attendance-body');
+      tbody.innerHTML = '';
+
+      Object.keys(assignmentsData).forEach(subject => {
+        const teacher = assignmentsData[subject];
+        const isPresent = attendanceData[subject] === 'present';
+        const isAbsent = attendanceData[subject] === 'absent';
+
+        const tr = document.createElement('tr');
+        tr.innerHTML = `
+          <td>${teacher}</td>
+          <td>${subject}</td>
+          <td><input type="radio" name="attendance-${subject}" value="present" ${isPresent ? 'checked' : ''} onchange="updateTeacherAttendance('${subject}', 'present')"></td>
+          <td><input type="radio" name="attendance-${subject}" value="absent" ${isAbsent ? 'checked' : ''} onchange="updateTeacherAttendance('${subject}', 'absent')"></td>
+        `;
+        tbody.appendChild(tr);
+      });
+    }
+
+    function updateTeacherAttendance(subject, status) {
+      // This will be saved when saveTeacherAttendance is called
+    }
+
+    function saveTeacherAttendance() {
+      const attendanceData = {};
+      const radios = document.querySelectorAll('input[type="radio"]:checked');
+      radios.forEach(radio => {
+        const subject = radio.name.replace('attendance-', '');
+        attendanceData[subject] = radio.value;
+      });
+
+      fetch('/api/teacher-attendance', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(attendanceData)
+      }).then(() => alert('Teacher attendance saved!'));
+    }
+
+    function uploadNotice() {
+      const title = document.getElementById('notice-title').value;
+      const content = document.getElementById('notice-content').value;
+      const fileInput = document.getElementById('notice-file');
+      const file = fileInput.files[0];
+
+      if (!title || !content) {
+        alert('Please fill in title and content.');
+        return;
+      }
+
+      const formData = new FormData();
+      formData.append('title', title);
+      formData.append('content', content);
+      if (file) formData.append('file', file);
+
+      fetch('/api/notices', {
+        method: 'POST',
+        body: formData
+      }).then(res => res.json())
+        .then(data => {
+          alert('Notice uploaded successfully!');
+          loadNotices();
+          document.getElementById('notice-title').value = '';
+          document.getElementById('notice-content').value = '';
+          document.getElementById('notice-file').value = '';
+        })
+        .catch(err => alert('Upload failed: ' + err.message));
+    }
+
+    function loadNotices() {
+      fetch('/api/notices')
+        .then(res => res.json())
+        .then(data => {
+          renderNotices(data);
+        });
+    }
+
+    function renderNotices(notices) {
+      const list = document.getElementById('notices-list');
+      const items = Object.values(notices);
+      document.getElementById('stat-notices').textContent = items.length;
+      if (!items.length) {
+        list.innerHTML = '<li class="empty-hint">No notices posted yet.</li>';
+        return;
+      }
+      list.innerHTML = '';
+      items.forEach(notice => {
+        const li = document.createElement('li');
+        li.innerHTML = `<strong>${notice.title}</strong> — ${new Date(notice.uploadedAt).toLocaleDateString()}<br>${notice.content}`;
+        list.appendChild(li);
+      });
+    }
+
+    loadTimetable();
+    loadAssignments();
+    loadTeacherAttendance();
+    loadNotices();
+  </script>
+</body>
+</html>

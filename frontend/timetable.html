@@ -1,0 +1,340 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Weekly Timetable — ClasSphere</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800;900&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="assets/style.css" />
+  <script src="auth-guard.js"></script>
+  <style>
+    .timetable-table td input { width: 88%; border: 1px solid var(--muted); border-radius: 6px; padding: 6px 7px; font-size: 12.5px; background: var(--bg); }
+    .subject-row { display: grid; grid-template-columns: 1fr 90px auto; gap: 8px; align-items: center; margin-bottom: 10px; }
+    .subject-row input[type="text"], .subject-row input[type="number"] {
+      padding: 9px 10px; border: 1px solid var(--muted); border-radius: 8px; font-size: 13.5px; background: var(--bg);
+    }
+    .subject-row button {
+      border: none; background: var(--danger); color: white; border-radius: 8px; width: 32px; height: 32px; cursor: pointer; font-size: 16px;
+    }
+    .add-subject-btn {
+      background: var(--blue-50); color: var(--blue-700); border: 1px dashed var(--blue-300);
+      border-radius: 8px; padding: 8px 12px; cursor: pointer; font-size: 13px; font-weight: 600; width: 100%;
+    }
+    .add-subject-btn:hover { background: var(--blue-100); }
+    .generator-note { font-size: 12.5px; color: var(--text-500); margin: 10px 0 16px; line-height: 1.5; }
+    .generator-error { color: var(--danger); font-size: 13px; margin-top: 8px; display: none; }
+  </style>
+</head>
+<body>
+  <header class="app-header">
+    <div class="container nav">
+      <a href="timetable.html" class="brand"><span class="brand-badge">CS</span><span>ClasSphere</span></a>
+      <nav class="nav-links">
+        <a class="nav-link" href="video.html">Live Class</a>
+        <a class="nav-link" href="notification.html">Notifications</a>
+        <a class="nav-link" href="notes.html">Notes</a>
+        <a class="nav-link" href="timetable.html">Timetable</a>
+        <a class="nav-link" href="chatbox.html">Chatbox</a>
+        <a class="nav-link" href="login.html" onclick="localStorage.removeItem('classsphere_token'); localStorage.removeItem('classsphere_user');">Logout</a>
+      </nav>
+    </div>
+  </header>
+
+  <main class="db-shell">
+    <div class="db-topline">
+      <div>
+        <h1>Your timetable</h1>
+        <p class="db-sub">Auto-generate a balanced week, or fine-tune any period by hand.</p>
+      </div>
+      <span class="db-role-badge" id="roleBadge">—</span>
+    </div>
+
+    <div class="db-stats">
+      <div class="db-stat">
+        <div class="db-stat-label">Classes this week</div>
+        <div class="db-stat-value" id="stat-classes">—</div>
+        <div class="db-stat-meta">Filled-in periods</div>
+      </div>
+      <div class="db-stat">
+        <div class="db-stat-label">Free periods</div>
+        <div class="db-stat-value" id="stat-free">—</div>
+        <div class="db-stat-meta">Open for study</div>
+      </div>
+      <div class="db-stat">
+        <div class="db-stat-label">Today</div>
+        <div class="db-stat-value" id="stat-today" style="font-size:18px;">—</div>
+        <div class="db-stat-meta">Current day</div>
+      </div>
+    </div>
+
+    <div class="db-grid">
+      <div>
+        <!-- Auto-generator -->
+        <div class="db-card" id="generatorCard" style="margin-bottom:20px; display:none;">
+          <div class="db-card-head"><h3>🤖 Auto-Generate Timetable</h3></div>
+          <div class="db-card-body">
+            <p class="generator-note">
+              Add each subject and how many periods a week it needs. The generator will spread them
+              across the week automatically, keeping the same subject from repeating back-to-back where possible.
+            </p>
+            <div id="subjectRows"></div>
+            <button type="button" class="add-subject-btn" onclick="addSubjectRow()">+ Add subject</button>
+            <div class="generator-error" id="generatorError"></div>
+            <div style="margin-top:16px;">
+              <button type="button" class="db-btn db-btn-primary" onclick="generateTimetable()">✨ Auto-Generate</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="db-card">
+          <div class="db-card-head"><h3>Weekly timetable</h3></div>
+          <div class="db-card-body" style="overflow-x:auto;">
+            <form id="timetable-form">
+              <table class="timetable-table">
+                <thead>
+                  <tr>
+                    <th>Period</th>
+                    <th>Monday</th>
+                    <th>Tuesday</th>
+                    <th>Wednesday</th>
+                    <th>Thursday</th>
+                    <th>Friday</th>
+                    <th>Saturday</th>
+                  </tr>
+                </thead>
+                <tbody id="timetable-body"></tbody>
+              </table>
+            </form>
+          </div>
+          <div class="db-card-foot" id="saveFooter">
+            <button type="submit" form="timetable-form" class="db-btn db-btn-primary">Save timetable</button>
+          </div>
+        </div>
+      </div>
+
+      <aside>
+        <div class="db-card">
+          <div class="db-card-head"><h3>Quick actions</h3></div>
+          <div class="db-card-body">
+            <ul class="db-side-list">
+              <li><a class="db-side-action" href="notes.html">📝 Add a note</a></li>
+              <li><a class="db-side-action" href="notification.html">🔔 View notices</a></li>
+              <li><a class="db-side-action" href="video.html">🎥 Go to live class</a></li>
+              <li><a class="db-side-action" href="chatbox.html">💬 Open chat</a></li>
+            </ul>
+          </div>
+        </div>
+      </aside>
+    </div>
+  </main>
+
+  <script src="https://cdn.socket.io/4.7.5/socket.io.min.js"></script>
+  <script src="assets/app.js"></script>
+  <script>
+    // Read the logged-in user so we can show the right role badge and
+    // reveal teacher/admin-only controls (the auto-generator + save button).
+    const loggedInUser = JSON.parse(localStorage.getItem('classsphere_user') || 'null');
+    const currentRole = loggedInUser ? loggedInUser.role : 'Student';
+    const canEditTimetable = currentRole === 'Teacher' || currentRole === 'Administrator';
+
+    document.getElementById('roleBadge').textContent = currentRole;
+    if (canEditTimetable) {
+      document.getElementById('generatorCard').style.display = 'block';
+    } else {
+      document.getElementById('saveFooter').style.display = 'none';
+    }
+
+    // Load dashboard-chrome.js with the correct role attribute dynamically
+    const chromeScript = document.createElement('script');
+    chromeScript.src = 'dashboard-chrome.js';
+    chromeScript.setAttribute('data-role', currentRole);
+    document.body.appendChild(chromeScript);
+  </script>
+  <script>
+    // ============ Setup ============
+    const periods = ["1", "2", "3", "4", "5", "6", "7"];
+    const days = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
+    const TOTAL_SLOTS = periods.length * days.length; // 42
+    const token = localStorage.getItem('classsphere_token');
+
+    // Fetch the shared timetable from the backend (same for everyone)
+    async function getTimetable() {
+      try {
+        const res = await fetch('/api/timetables');
+        return await res.json();
+      } catch (err) {
+        console.error('Could not load timetable:', err);
+        return {};
+      }
+    }
+
+    // Save the timetable to the backend so every student/teacher sees the same one
+    async function saveTimetableData(data) {
+      if (!token) {
+        alert('Please log in again to save the timetable.');
+        return false;
+      }
+      try {
+        const res = await fetch('/api/timetables', {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            'Authorization': 'Bearer ' + token
+          },
+          body: JSON.stringify(data)
+        });
+        const result = await res.json();
+        if (!result.success) {
+          alert(result.error || 'Could not save timetable.');
+          return false;
+        }
+        return true;
+      } catch (err) {
+        alert('Something went wrong saving the timetable.');
+        return false;
+      }
+    }
+
+    function updateStats(data) {
+      let filled = 0;
+      days.forEach(day => {
+        periods.forEach(period => {
+          if (data[day] && data[day][period]) filled++;
+        });
+      });
+      document.getElementById('stat-classes').textContent = filled;
+      document.getElementById('stat-free').textContent = TOTAL_SLOTS - filled;
+      const todayName = ['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'][new Date().getDay()];
+      document.getElementById('stat-today').textContent = todayName;
+    }
+
+    async function renderTimetable() {
+      const data = await getTimetable();
+      const tbody = document.getElementById('timetable-body');
+      tbody.innerHTML = '';
+      periods.forEach((period) => {
+        const tr = document.createElement('tr');
+        tr.innerHTML = `<th>Period ${period}</th>`;
+        days.forEach((day) => {
+          const val = (data[day] && data[day][period]) || '';
+          const readonlyAttr = canEditTimetable ? '' : 'readonly';
+          tr.innerHTML += `<td><input type='text' name='${day}_${period}' value='${val}' placeholder='Subject' ${readonlyAttr}></td>`;
+        });
+        tbody.appendChild(tr);
+      });
+      updateStats(data);
+    }
+
+    document.getElementById('timetable-form').onsubmit = async function(e) {
+      e.preventDefault();
+      const data = {};
+      days.forEach(day => {
+        data[day] = {};
+        periods.forEach(period => {
+          const val = document.querySelector(`[name='${day}_${period}']`).value.trim();
+          data[day][period] = val;
+        });
+      });
+      const ok = await saveTimetableData(data);
+      if (ok) {
+        updateStats(data);
+        alert('Timetable saved! Everyone will now see this schedule.');
+      }
+    };
+
+    // ============ Subject rows (for the generator) ============
+    let subjectRowCount = 0;
+
+    function addSubjectRow(name = '', count = '') {
+      subjectRowCount++;
+      const wrapper = document.getElementById('subjectRows');
+      const row = document.createElement('div');
+      row.className = 'subject-row';
+      row.id = 'subjectRow' + subjectRowCount;
+      row.innerHTML = `
+        <input type="text" placeholder="Subject name (e.g. Mathematics)" value="${name}" class="subj-name" />
+        <input type="number" placeholder="Periods/wk" min="1" max="${TOTAL_SLOTS}" value="${count}" class="subj-count" />
+        <button type="button" onclick="document.getElementById('subjectRow${subjectRowCount}').remove()" title="Remove">×</button>
+      `;
+      wrapper.appendChild(row);
+    }
+
+    // Start with a few empty rows so the teacher has something to fill in
+    addSubjectRow();
+    addSubjectRow();
+    addSubjectRow();
+
+    // ============ The auto-scheduling algorithm ============
+    // Classic "task scheduler" style approach: always place the subject with the
+    // most periods still remaining, skipping it if it was just used in the
+    // previous period of the same day, so nothing repeats back-to-back
+    // unless there's truly no other option left.
+    async function generateTimetable() {
+      const errorEl = document.getElementById('generatorError');
+      errorEl.style.display = 'none';
+
+      const rows = document.querySelectorAll('.subject-row');
+      const subjectCounts = {};
+      let totalRequested = 0;
+
+      rows.forEach(row => {
+        const name = row.querySelector('.subj-name').value.trim();
+        const count = parseInt(row.querySelector('.subj-count').value, 10);
+        if (name && count > 0) {
+          subjectCounts[name] = count;
+          totalRequested += count;
+        }
+      });
+
+      const subjectNames = Object.keys(subjectCounts);
+      if (subjectNames.length === 0) {
+        errorEl.textContent = 'Add at least one subject with a periods/week count.';
+        errorEl.style.display = 'block';
+        return;
+      }
+      if (totalRequested > TOTAL_SLOTS) {
+        errorEl.textContent = `You asked for ${totalRequested} periods total, but the week only has ${TOTAL_SLOTS} slots (${days.length} days × ${periods.length} periods). Please lower some counts.`;
+        errorEl.style.display = 'block';
+        return;
+      }
+
+      // Work on a copy so we can decrement counts as we place subjects
+      const remaining = { ...subjectCounts };
+      const data = {};
+
+      days.forEach(day => {
+        data[day] = {};
+        let prevSubject = null;
+
+        periods.forEach(period => {
+          // Pick the subject with the most remaining periods that isn't the
+          // same as whatever we just placed in the previous period today
+          const candidates = subjectNames
+            .filter(s => remaining[s] > 0)
+            .sort((a, b) => remaining[b] - remaining[a]);
+
+          let choice = candidates.find(s => s !== prevSubject) || candidates[0] || null;
+
+          if (choice) {
+            data[day][period] = choice;
+            remaining[choice]--;
+            prevSubject = choice;
+          } else {
+            data[day][period] = ''; // free period — ran out of subjects to place
+            prevSubject = null;
+          }
+        });
+      });
+
+      const ok = await saveTimetableData(data);
+      if (ok) {
+        await renderTimetable();
+      }
+    }
+
+    renderTimetable();
+  </script>
+</body>
+</html>

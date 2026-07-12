@@ -1,0 +1,52 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Notifications — ClasSphere</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800;900&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="assets/style.css" />
+</head>
+<body>
+  <header class="app-header">
+    <div class="container nav">
+      <a href="index.html" class="brand"><span class="brand-badge">CS</span><span>ClasSphere</span></a>
+      <nav class="nav-links">
+        <a class="nav-link" href="video.html">Live Class</a>
+        <a class="nav-link" href="login.html">Login</a>
+        <a class="nav-link" href="register.html">Register</a>
+        <a class="nav-link" href="notification.html">Notifications</a>
+    <a class="nav-link" href="timetable.html">Timetable</a>
+      </nav>
+    </div>
+  </header>
+
+  <main class="container" style="margin-top: 40px;">
+    <h2>Notifications</h2>
+    <div class="card" style="padding: 24px; margin-top: 18px;">
+      <ul class="notification-list">
+        <li class="notification-item"><strong>Class Reminder:</strong> Your Math class starts at 10:00 AM.</li>
+        <li class="notification-item"><strong>Assignment Due:</strong> Submit your Science project by tomorrow.</li>
+        <li class="notification-item"><strong>New Message:</strong> Teacher posted an announcement in English class.</li>
+        <li class="notification-item"><strong>Live Class:</strong> Join the live session for History now.</li>
+      </ul>
+    </div>
+  </main>
+
+  <!-- Chatbox -->
+  <div class="chatbox" id="chatbox">
+    <div class="chatbox-header">Chat <button id="chatbox-close" title="Close">&times;</button></div>
+    <div class="chatbox-messages" id="chatbox-messages"></div>
+    <form class="chatbox-form" id="chatbox-form" autocomplete="off">
+      <input type="text" id="chatbox-input" placeholder="Type a message..." required />
+      <button type="submit">Send</button>
+    </form>
+    <button class="chatbox-toggle" id="chatbox-toggle" title="Open chat">💬</button>
+  </div>
+
+  <script src="https://cdn.socket.io/4.7.5/socket.io.min.js"></script>
+  <script src="assets/app.js"></script>
+</body>
+</html>

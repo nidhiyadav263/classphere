@@ -1,0 +1,46 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Chatbox — ClassSphere</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800;900&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="assets/style.css" />
+</head>
+<body>
+  <header class="app-header">
+    <div class="container nav">
+      <a href="index.html" class="brand"><span class="brand-badge">CS</span><span>ClassSphere</span></a>
+      <nav class="nav-links">
+        <a class="nav-link" href="video.html">Live Class</a>
+        <a class="nav-link" href="notification.html">Notifications</a>
+        <a class="nav-link" href="notes.html">Notes</a>
+        <a class="nav-link" href="chatbox.html">Chatbox</a>
+        <a class="nav-link" href="login.html">Login</a>
+        <a class="nav-link" href="register.html">Register</a>
+      </nav>
+    </div>
+  </header>
+
+  <main class="container" style="margin-top: 40px;">
+    <h2>Chatbox</h2>
+    <div style="max-width: 400px; margin: 0 auto;">
+      <!-- Chatbox UI -->
+      <div class="chatbox" id="chatbox" style="position:static;box-shadow:none;max-width:100%;width:100%;">
+        <div class="chatbox-header">Chat <button id="chatbox-close" title="Close" style="display:none;">&times;</button></div>
+        <div class="chatbox-messages" id="chatbox-messages"></div>
+        <form class="chatbox-form" id="chatbox-form" autocomplete="off">
+          <input type="text" id="chatbox-input" placeholder="Type a message..." required />
+          <button type="submit">Send</button>
+        </form>
+        <button class="chatbox-toggle" id="chatbox-toggle" title="Open chat" style="display:none;">💬</button>
+      </div>
+    </div>
+  </main>
+
+  <script src="https://cdn.socket.io/4.7.5/socket.io.min.js"></script>
+  <script src="assets/app.js"></script>
+</body>
+</html>

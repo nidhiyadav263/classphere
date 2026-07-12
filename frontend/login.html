@@ -1,0 +1,111 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Login — ClasSphere</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800;900&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="assets/style.css" />
+</head>
+<body>
+  <header class="app-header">
+    <div class="container nav">
+      <a href="index.html" class="brand"><span class="brand-badge">CS</span><span>ClasSphere</span></a>
+      <nav class="nav-links">
+        <a class="nav-link" href="register.html">Register</a>
+      </nav>
+    </div>
+  </header>
+
+  <main class="auth-page">
+    <section class="auth-card" aria-label="Login form">
+      <div class="auth-head">
+        <h2>Welcome back</h2>
+        <p class="auth-sub">Log in to access your classes and schedule</p>
+      </div>
+      <form class="auth-form" id="login-form">
+        <div class="field">
+          <label for="email">Email</label>
+          <input id="email" type="email" class="input" placeholder="you@school.edu" required />
+        </div>
+        <div class="field">
+          <div class="row" style="justify-content: space-between;">
+            <label for="password">Password</label>
+            <button type="button" class="btn btn-ghost" data-password-toggle="#password" aria-pressed="false">Show</button>
+          </div>
+          <input id="password" type="password" class="input" placeholder="••••••••" required minlength="6" />
+          <div class="hint">Use at least 6 characters.</div>
+        </div>
+        <div class="field">
+          <label for="role">Role</label>
+          <select id="role" class="input" required>
+            <option value="">Select role</option>
+            <option>Student</option>
+            <option>Teacher</option>
+            <option>Administrator</option>
+          </select>
+        </div>
+        <div class="hint" id="login-error" style="color: var(--danger); display: none;"></div>
+        <div class="auth-actions">
+          <a href="forgot-password.html" class="alt-link">Forgot password?</a>
+          <button class="btn btn-primary" type="submit" id="login-submit">Login</button>
+        </div>
+        <div class="hint">No account? <a class="alt-link" href="register.html">Create one</a></div>
+      </form>
+    </section>
+  </main>
+
+  <script src="assets/app.js"></script>
+  <script>
+    document.getElementById('login-form').addEventListener('submit', async function (e) {
+      e.preventDefault();
+
+      const email = document.getElementById('email').value.trim();
+      const password = document.getElementById('password').value;
+      const role = document.getElementById('role').value;
+      const errorBox = document.getElementById('login-error');
+      const submitBtn = document.getElementById('login-submit');
+
+      errorBox.style.display = 'none';
+
+      if (!email || !password || !role) {
+        errorBox.textContent = 'Please fill in all fields.';
+        errorBox.style.display = 'block';
+        return;
+      }
+
+      submitBtn.disabled = true;
+      submitBtn.textContent = 'Logging in...';
+
+      try {
+        const res = await fetch('/api/login', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ email, password, role })
+        });
+
+        const data = await res.json();
+
+        if (!res.ok) {
+          throw new Error(data.error || 'Login failed');
+        }
+
+        // Save the JWT and user info so other pages can use them
+        localStorage.setItem('classsphere_token', data.token);
+        localStorage.setItem('classsphere_user', JSON.stringify(data.user));
+
+        // Server tells us exactly where to go based on role
+        location.href = data.redirectUrl;
+      } catch (err) {
+        errorBox.textContent = err.message;
+        errorBox.style.display = 'block';
+      } finally {
+        submitBtn.disabled = false;
+        submitBtn.textContent = 'Login';
+      }
+    });
+  </script>
+</body>
+</html>

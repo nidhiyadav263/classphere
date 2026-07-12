@@ -1,0 +1,77 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ClasSphere — Smart Classroom</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800;900&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="assets/style.css" />
+  <style>
+    .welcome-page {
+      min-height: calc(100dvh - 70px);
+      display: grid;
+      place-items: center;
+      padding: 40px 0;
+    }
+    .welcome-card {
+      width: min(480px, 92%);
+      background: var(--card);
+      border: 1px solid var(--muted);
+      border-radius: 18px;
+      box-shadow: var(--shadow-1);
+      padding: 36px 32px;
+      text-align: center;
+    }
+    .welcome-card h1 {
+      font-size: 28px;
+      margin: 0 0 10px;
+    }
+    .welcome-card p {
+      color: var(--text-500);
+      margin: 0 0 28px;
+    }
+    .welcome-actions {
+      display: grid;
+      gap: 14px;
+    }
+    .welcome-actions .btn {
+      width: 100%;
+      padding: 16px;
+      font-size: 16px;
+    }
+    .btn-outline {
+      background: transparent;
+      border: 2px solid var(--blue-600);
+      color: var(--blue-700);
+    }
+    .btn-outline:hover {
+      background: var(--blue-50);
+    }
+  </style>
+</head>
+<body>
+  <header class="app-header">
+    <div class="container nav">
+      <a href="index.html" class="brand" aria-label="ClassSphere home">
+        <span class="brand-badge">CS</span>
+        <span>ClasSphere</span>
+      </a>
+    </div>
+  </header>
+
+  <main class="welcome-page">
+    <section class="welcome-card" aria-label="Welcome">
+      <h1>Welcome to ClasSphere</h1>
+      <p>Smart education and scheduling for every classroom. Log in to your account, or create a new one to get started.</p>
+      <div class="welcome-actions">
+        <a href="login.html" class="btn btn-primary">Login</a>
+        <a href="register.html" class="btn btn-outline">Register</a>
+      </div>
+    </section>
+  </main>
+
+  <script src="assets/app.js"></script>
+</body>
+</html>

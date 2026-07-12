@@ -1,0 +1,113 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Register — ClasSphere</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800;900&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="assets/style.css" />
+</head>
+<body>
+  <header class="app-header">
+    <div class="container nav">
+      <a href="index.html" class="brand"><span class="brand-badge">CS</span><span>ClasSphere</span></a>
+      <nav class="nav-links">
+        <a class="nav-link" href="login.html">Login</a>
+      </nav>
+    </div>
+  </header>
+
+  <main class="auth-page">
+    <section class="auth-card" aria-label="Registration form">
+      <div class="auth-head">
+        <h2>Create your account</h2>
+        <p class="auth-sub">Join ClasSphere and start your smart classroom</p>
+      </div>
+      <form class="auth-form" id="register-form">
+        <div class="field">
+          <label for="name">Full name</label>
+          <input id="name" type="text" class="input" placeholder="Alex Johnson" required />
+        </div>
+        <div class="field">
+          <label for="email">Email</label>
+          <input id="email" type="email" class="input" placeholder="you@school.edu" required />
+        </div>
+        <div class="field">
+          <div class="row" style="justify-content: space-between;">
+            <label for="password">Password</label>
+            <button type="button" class="btn btn-ghost" data-password-toggle="#password" aria-pressed="false">Show</button>
+          </div>
+          <input id="password" type="password" class="input" placeholder="••••••••" required minlength="6" />
+          <div class="hint">Use 8+ characters with a number and a symbol.</div>
+        </div>
+        <div class="field">
+          <label for="role">Role</label>
+          <select id="role" class="input" required>
+            <option value="">Select role</option>
+            <option>Student</option>
+            <option>Teacher</option>
+            <option>Administrator</option>
+          </select>
+        </div>
+        <div class="hint" id="register-error" style="color: var(--danger); display: none;"></div>
+        <div class="auth-actions">
+          <div class="hint">By continuing, you agree to our terms.</div>
+          <button class="btn btn-primary" type="submit" id="register-submit">Create account</button>
+        </div>
+        <div class="hint">Have an account? <a class="alt-link" href="login.html">Log in</a></div>
+      </form>
+    </section>
+  </main>
+
+  <script src="assets/app.js"></script>
+  <script>
+    document.getElementById('register-form').addEventListener('submit', async function (e) {
+      e.preventDefault();
+
+      const name = document.getElementById('name').value.trim();
+      const email = document.getElementById('email').value.trim();
+      const password = document.getElementById('password').value;
+      const role = document.getElementById('role').value;
+      const errorBox = document.getElementById('register-error');
+      const submitBtn = document.getElementById('register-submit');
+
+      errorBox.style.display = 'none';
+
+      if (!name || !email || !password || !role) {
+        errorBox.textContent = 'Please fill in all fields.';
+        errorBox.style.display = 'block';
+        return;
+      }
+
+      submitBtn.disabled = true;
+      submitBtn.textContent = 'Creating account...';
+
+      try {
+        const res = await fetch('/api/register', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ name, email, password, role })
+        });
+
+        const data = await res.json();
+
+        if (!res.ok) {
+          throw new Error(data.error || 'Registration failed');
+        }
+
+        // Registered successfully — send them to login to sign in
+        alert('Account created! Please log in.');
+        location.href = 'login.html';
+      } catch (err) {
+        errorBox.textContent = err.message;
+        errorBox.style.display = 'block';
+      } finally {
+        submitBtn.disabled = false;
+        submitBtn.textContent = 'Create account';
+      }
+    });
+  </script>
+</body>
+</html>
